@@ -9,7 +9,12 @@ ARG PB_VERSION
 
 ENV BUILDX_ARCH="${TARGETOS:-linux}_${TARGETARCH:-amd64}${TARGETVARIANT}"
 
-RUN wget https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_${BUILDX_ARCH}.zip \
+# Since v0.41 PocketBase releases live on ganigeorgiev.com (the GitHub repo is
+# archived); this URL redirects to the release file. The zip is checked against
+# the release's checksums.txt before it is used.
+ARG PB_DOWNLOAD=https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${PB_VERSION}
+RUN wget ${PB_DOWNLOAD}/pocketbase_${PB_VERSION}_${BUILDX_ARCH}.zip ${PB_DOWNLOAD}/checksums.txt \
+    && grep " pocketbase_${PB_VERSION}_${BUILDX_ARCH}.zip\$" checksums.txt | sha256sum -c - \
     && unzip pocketbase_${PB_VERSION}_${BUILDX_ARCH}.zip \
     && chmod +x /pocketbase
 

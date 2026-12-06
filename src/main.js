@@ -86,6 +86,13 @@ export const createApp = ViteSSG(
       // Started before the guard so /admin can wait on it; a 401/404 means the
       // session was revoked or the user deleted, so drop it. Network errors
       // keep the existing token rather than logging people out while offline.
+      //
+      // An expired token is dropped outright: the SDK would otherwise keep
+      // sending it, and PocketBase (since v0.42) rejects any request carrying
+      // an unknown or expired Authorization token with 401, public ones too.
+      if (pocketbase.authStore.token && !pocketbase.authStore.isValid) {
+        pocketbase.authStore.clear()
+      }
       const sessionRefresh = pocketbase.authStore.isValid
         ? pocketbase
             .collection(pocketbase.authStore.record?.collectionName || 'users')

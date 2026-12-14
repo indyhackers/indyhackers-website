@@ -112,7 +112,14 @@
             <b-row class="mt-3">
               <b-col cols="12" class="text-right">
                 <b-button variant="tertiary" @click="onCancel">Cancel</b-button>
-                <b-button variant="primary" type="submit" class="ml-2">Submit</b-button>
+                <b-button
+                  variant="primary"
+                  type="submit"
+                  class="ml-2"
+                  :disabled="submitting"
+                  :aria-busy="submitting ? 'true' : 'false'"
+                  >{{ submitting ? 'Submitting…' : 'Submit' }}</b-button
+                >
               </b-col>
             </b-row>
           </b-form>
@@ -148,11 +155,18 @@ export default defineComponent({
         visible: false,
         variant: 'success'
       },
-      agreedToPolicy: false
+      agreedToPolicy: false,
+      // True while a create request is in flight. Submitting a job can take
+      // several seconds (the server sends notification emails + a Slack post
+      // before responding), and an un-disabled button invited double clicks
+      // that created duplicate postings.
+      submitting: false
     }
   },
   methods: {
     async submitForm() {
+      if (this.submitting) return
+      this.submitting = true
       try {
         if (this.formData.salary_max < this.formData.salary_min && this.formData.salary_max > 0) {
           throw new Error('Minimum salary is greater than maximum')
@@ -191,6 +205,8 @@ export default defineComponent({
         this.alert.visible = true
         this.alert.variant = 'danger'
         this.scrollTop()
+      } finally {
+        this.submitting = false
       }
     },
     onCancel() {

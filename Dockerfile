@@ -22,7 +22,7 @@ RUN wget ${PB_DOWNLOAD}/pocketbase_${PB_VERSION}_${BUILDX_ARCH}.zip ${PB_DOWNLOA
 
 # Node 22+ is required: the vite-ssg build pulls in a jsdom dependency
 # (@exodus/bytes) that is ESM-only and cannot be require()'d on Node 21.
-FROM node:24 as vue-builder
+FROM node:26 as vue-builder
 
 WORKDIR /app/ui
 

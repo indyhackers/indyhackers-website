@@ -1,0 +1,85 @@
+# Rebuilds and redeploys the code already on dev and main, so the images pick up
+# Alpine security patches in weeks when nobody pushes. See .github/README.md
+name: Weekly rebuild
+
+on:
+  schedule:
+    # Saturdays 11:17 UTC (6:17 or 7:17 AM in Indianapolis)
+    - cron: '17 11 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: weekly-rebuild
+
+env:
+  IMAGE_NAME: apoland/indyhackers
+
+jobs:
+  build:
+    # Scheduled runs use this file from main, and must never run in forks.
+    if: github.repository == 'indyhackers/indyhackers-website'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        branch: [dev, main]
+    outputs:
+      dev: ${{ steps.push.outputs.dev }}
+      main: ${{ steps.push.outputs.main }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+
+      # The tag must be new each time: the VMs don't pull a tag they already
+      # have, and the original image stays available to roll back to.
+      - name: Build image
+        run: |
+          VERSION="$(git rev-parse HEAD)-${{ matrix.branch }}-${{ github.run_id }}-${{ github.run_attempt }}"
+          export VERSION
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          docker compose -f docker-compose.yaml -f docker-compose_production.yaml build --pull
+
+      - name: Check that the image starts
+        run: scripts/smoke-test-image.sh "$IMAGE_NAME:$VERSION"
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: apoland
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Push image
+        id: push
+        run: |
+          docker push "$IMAGE_NAME:$VERSION"
+          echo "${{ matrix.branch }}=$IMAGE_NAME:$VERSION" >> "$GITHUB_OUTPUT"
+
+  cd-dev:
+    needs: [build]
+    uses: ./.github/workflows/cd.yaml
+    with:
+      image: ${{ needs.build.outputs.dev }}
+      ssh_user: indyhackers
+      ssh_host: indyhackers-dev.tail7a4ffd.ts.net
+    secrets:
+      ssh_key: ${{ secrets.SSH_KEY_PROD }}
+      ts_oauth_client_id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      ts_oauth_secret: ${{ secrets.TS_OAUTH_SECRET }}
+      slack_webhook: ${{ secrets.SLACK_NOTIFY_WEBHOOK }}
+
+  # Only after dev deployed cleanly.
+  cd-prod:
+    needs: [build, cd-dev]
+    uses: ./.github/workflows/cd.yaml
+    with:
+      image: ${{ needs.build.outputs.main }}
+      ssh_user: indyhackers
+      ssh_host: indyhackers-prod.tail7a4ffd.ts.net
+    secrets:
+      ssh_key: ${{ secrets.SSH_KEY_PROD }}
+      ts_oauth_client_id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      ts_oauth_secret: ${{ secrets.TS_OAUTH_SECRET }}
+      slack_webhook: ${{ secrets.SLACK_NOTIFY_WEBHOOK }}

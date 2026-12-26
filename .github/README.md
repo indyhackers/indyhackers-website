@@ -36,4 +36,12 @@ When a pull request targets `dev`, is not a draft, and both CI test jobs (Vitest
 
 ## Deploy notifications
 
-Deploy jobs use a separate secret, `SLACK_NOTIFY_WEBHOOK`, passed into [`workflows/cd.yaml`](workflows/cd.yaml) on push to `main` or `dev`.
+Deploy jobs use a separate secret, `SLACK_NOTIFY_WEBHOOK`, passed into [`workflows/cd.yaml`](workflows/cd.yaml) on push to `main` or `dev`, and by the weekly rebuild.
+
+## Weekly rebuild
+
+[`workflows/rebuild.yaml`](workflows/rebuild.yaml) runs every Saturday morning. It rebuilds the code already on `dev` and `main` so the images pick up Alpine security patches, checks that each image starts, then deploys dev and, if that succeeds, prod. Each deploy restarts the site, which takes a few seconds.
+
+- Run it by hand from **Actions → Weekly rebuild → Run workflow**.
+- Rebuilt images are tagged `<commit>-<branch>-<run>-<attempt>`. To roll back, re-run only the `cd-dev` or `cd-prod` job of that branch's last CI run (or of an earlier rebuild), which redeploys that run's image. GitHub allows this for 30 days after a run.
+- GitHub turns off scheduled workflows in public repos after 60 days without repo activity. Turn it back on from the same page.

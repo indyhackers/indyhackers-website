@@ -34,12 +34,16 @@ jobs:
           ref: ${{ matrix.branch }}
 
       # The tag must be new each time: the VMs don't pull a tag they already
-      # have, and the original image stays available to roll back to.
+      # have, and the original image stays available to roll back to. It must
+      # also look like a commit ID (40 hex characters), because the VMs refuse
+      # to deploy anything else. So hash the commit together with this run.
       - name: Build image
         run: |
-          VERSION="$(git rev-parse HEAD)-${{ matrix.branch }}-${{ github.run_id }}-${{ github.run_attempt }}"
+          source="$(git rev-parse HEAD) ${{ matrix.branch }} run ${{ github.run_id }} attempt ${{ github.run_attempt }}"
+          VERSION="$(printf '%s' "$source" | sha1sum | cut -d ' ' -f 1)"
           export VERSION
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "\`$IMAGE_NAME:$VERSION\` is a rebuild of $source" >> "$GITHUB_STEP_SUMMARY"
           docker compose -f docker-compose.yaml -f docker-compose_production.yaml build --pull
 
       - name: Check that the image starts

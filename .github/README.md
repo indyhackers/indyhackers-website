@@ -43,5 +43,5 @@ Deploy jobs use a separate secret, `SLACK_NOTIFY_WEBHOOK`, passed into [`workflo
 [`workflows/rebuild.yaml`](workflows/rebuild.yaml) runs every Saturday morning. It rebuilds the code already on `dev` and `main` so the images pick up Alpine security patches, checks that each image starts, then deploys dev and, if that succeeds, prod. Each deploy restarts the site, which takes a few seconds.
 
 - Run it by hand from **Actions → Weekly rebuild → Run workflow**.
-- Rebuilt images are tagged `<commit>-<branch>-<run>-<attempt>`. To roll back, re-run only the `cd-dev` or `cd-prod` job of that branch's last CI run (or of an earlier rebuild), which redeploys that run's image. GitHub allows this for 30 days after a run.
+- Rebuilt images get a new 40-character tag that looks like a commit ID but isn't one, because the VMs only accept tags in that form. The run's summary page shows which commit each one was built from. To roll back, re-run only the `cd-dev` or `cd-prod` job of that branch's last CI run (or of an earlier rebuild), which redeploys that run's image. GitHub allows this for 30 days after a run.
 - GitHub turns off scheduled workflows in public repos after 60 days without repo activity. Turn it back on from the same page.

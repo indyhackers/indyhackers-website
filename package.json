@@ -30,6 +30,7 @@
     "jquery": "^3.7.1",
     "leaflet": "^1.9.4",
     "markdown-it": "^15.0.2",
+    "mitt": "^3.0.1",
     "pinia": "^2.1.7",
     "pocketbase": "^0.27.0",
     "shards-ui": "^1.1.2",

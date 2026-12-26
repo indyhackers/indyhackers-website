@@ -1,0 +1,45 @@
+# Weekly dependency pull requests to dev. Minor and patch updates are grouped.
+# Major npm versions are skipped; vulnerabilities still show up as Dependabot
+# alerts. PocketBase itself is pinned in docker-compose_production.yaml, which
+# Dependabot can't update.
+#
+# GitHub reads this file from the default branch (main), so changes take effect
+# after the next dev-to-main merge.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "05:00"
+      timezone: America/New_York
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm:
+        patterns: ["*"]
+
+  # Base images, such as a new Node major version.
+  - package-ecosystem: docker
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "05:00"
+      timezone: America/New_York
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "05:00"
+      timezone: America/New_York
+    groups:
+      actions:
+        patterns: ["*"]

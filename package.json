@@ -16,7 +16,7 @@
     "test:e2e:headed": "playwright test --headed",
     "lint": "eslint . --fix",
     "format": "prettier --write src/",
-    "watch": "node scripts/watch.mjs"
+    "watch": "onchange -i \"src/**\" -- npm run build"
   },
   "dependencies": {
     "@popperjs/core": "^2.11.8",
@@ -55,6 +55,7 @@
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "msw": "^2.15.0",
+    "onchange": "^7.1.0",
     "prettier": "^3.10.3",
     "sass": "^1.109.0",
     "unplugin-icons": "^22.5.0",
